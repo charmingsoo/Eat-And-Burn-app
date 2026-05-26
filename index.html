@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>잇앤번 (Eat & Burn)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;900&display=swap');
+        body { font-family: 'Pretendard', sans-serif; }
+        .grid-cell { aspect-ratio: 1/1; }
+    </style>
+</head>
+<body class="bg-orange-50 text-slate-800 min-h-screen">
+
+    <!-- Onboarding Modal -->
+    <div id="onboarding-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-6 hidden">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl">
+            <h2 class="text-2xl font-black mb-6 text-center text-primary">프로필 설정</h2>
+            <div class="space-y-4">
+                <input type="number" id="input-height" placeholder="키 (cm)" class="w-full p-4 bg-orange-50 rounded-xl outline-none border-2 border-orange-100 focus:border-pink-300">
+                <input type="number" id="input-weight" placeholder="몸무게 (kg)" class="w-full p-4 bg-orange-50 rounded-xl outline-none border-2 border-orange-100 focus:border-pink-300">
+            </div>
+            <button onclick="saveProfile()" class="w-full mt-6 bg-pink-400 text-white font-bold py-4 rounded-2xl hover:bg-pink-500 transition-colors">시작하기</button>
+        </div>
+    </div>
+
+    <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col pb-10">
+        <header class="p-6 flex justify-center items-center">
+            <h1 class="text-3xl font-black tracking-tighter text-pink-400">Eat & Burn</h1>
+        </header>
+
+        <main class="flex-1 px-6 space-y-8">
+            <!-- Home Section -->
+            <section class="bg-white/80 rounded-3xl p-6 shadow-sm border border-white">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 id="user-info-title" class="font-bold text-lg">나의 작은 공간 (Lv. 1)</h2>
+                    <button id="lock-btn" onclick="toggleLock()" class="p-2 text-slate-400 hover:text-pink-400">
+                        <i data-lucide="unlock" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="bg-pink-50 p-3 rounded-2xl text-center">
+                        <span class="block text-[10px] text-pink-400 font-bold">키</span>
+                        <input id="user-height" type="text" value="165" disabled class="bg-transparent w-full text-center font-bold text-slate-700">
+                    </div>
+                    <div class="bg-pink-50 p-3 rounded-2xl text-center">
+                        <span class="block text-[10px] text-pink-400 font-bold">몸무게</span>
+                        <input id="user-weight" type="text" value="55" disabled class="bg-transparent w-full text-center font-bold text-slate-700">
+                    </div>
+                </div>
+
+                <button id="workout-btn" onclick="toggleWorkout()" class="w-full bg-emerald-400 text-white font-bold py-4 rounded-2xl shadow-lg mt-2 transition-all active:scale-95 text-lg">
+                    운동 전
+                </button>
+            </section>
+
+            <!-- Calendar Section -->
+            <section>
+                <div class="grid grid-cols-5 gap-3">
+                    <script>
+                        for(let i=1; i<=30; i++) {
+                            // 샘플 데이터 (임의 설정)
+                            const isBest = (i === 5 || i === 12);
+                            const isPeriod = (i === 1 || i === 2 || i === 3);
+                            const isWorkout = (i === 5 || i === 10);
+
+                            document.write(`
+                                <div onclick="openMealModal(${i})" class="grid-cell bg-white rounded-full flex flex-col items-center justify-center text-xl font-bold text-slate-500 cursor-pointer border-2 border-orange-100 hover:border-pink-300 hover:bg-orange-50 transition-all duration-200 relative">
+                                    <span>${i}</span>
+                                    
+                                    ${isBest ? `<div class="absolute top-1 text-purple-500"><i data-lucide="crown" class="w-5 h-5 fill-purple-200"></i></div>` : ''}
+                                    
+                                    <div class="absolute bottom-2 flex justify-center gap-1">
+                                        ${isPeriod ? `<i data-lucide="heart" class="w-5 h-5 text-red-400 fill-red-400"></i>` : ''}
+                                        ${isWorkout ? `<i data-lucide="dumbbell" class="w-5 h-5 text-yellow-400 fill-yellow-400"></i>` : ''}
+                                    </div>
+                                </div>
+                            `);
+                        }
+                    </script>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Image Detail Modal -->
+    <div id="meal-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-6 z-50 backdrop-blur-sm">
+        <div class="bg-white p-4 rounded-3xl max-w-sm w-full">
+            <img id="modal-img" src="https://placehold.co/400x400/fda4af/white?text=식단사진" class="w-full rounded-2xl mb-4">
+            <button onclick="closeMealModal()" class="w-full bg-slate-100 py-3 rounded-xl font-semibold">닫기</button>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // Check if user set up profile
+        window.onload = () => {
+            if(!localStorage.getItem('userSet')) {
+                document.getElementById('onboarding-modal').classList.remove('hidden');
+            }
+        };
+
+        function saveProfile() {
+            localStorage.setItem('userSet', 'true');
+            document.getElementById('onboarding-modal').classList.add('hidden');
+        }
+
+        let isLocked = true;
+        function toggleLock() {
+            isLocked = !isLocked;
+            const hInput = document.getElementById('user-height');
+            const wInput = document.getElementById('user-weight');
+            const lockIcon = document.querySelector('[data-lucide="unlock"]');
+            
+            hInput.disabled = isLocked;
+            wInput.disabled = isLocked;
+            
+            // UI Update
+            const btn = document.getElementById('lock-btn');
+            btn.innerHTML = isLocked ? '<i data-lucide="unlock" class="w-5 h-5"></i>' : '<i data-lucide="lock" class="w-5 h-5 text-pink-400"></i>';
+            lucide.createIcons();
+        }
+
+        let isWorkoutDone = false;
+        function toggleWorkout() {
+            isWorkoutDone = !isWorkoutDone;
+            const btn = document.getElementById('workout-btn');
+            if(isWorkoutDone) {
+                btn.innerText = '오늘 운동 완료! ✅';
+                btn.classList.replace('bg-emerald-400', 'bg-pink-400');
+            } else {
+                btn.innerText = '운동 전';
+                btn.classList.replace('bg-pink-400', 'bg-emerald-400');
+            }
+        }
+
+        function openMealModal(day) {
+            document.getElementById('meal-modal').classList.remove('hidden');
+            document.getElementById('meal-modal').classList.add('flex');
+        }
+        function closeMealModal() {
+            document.getElementById('meal-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
